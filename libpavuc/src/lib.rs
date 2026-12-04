@@ -30,9 +30,6 @@
 //! # Ok::<(), libpavuc::Error>(())
 //! ```
 
-#![forbid(unsafe_code)]
-#![warn(missing_docs)]
-
 mod client;
 pub mod clock;
 mod command;
