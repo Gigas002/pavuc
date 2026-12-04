@@ -21,6 +21,9 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 
+[profile.release]
+strip = true
+
 [workspace.lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"

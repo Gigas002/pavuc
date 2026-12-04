@@ -4,30 +4,18 @@ How pavuc is structured, and what must hold before any change is committed. Thes
 rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
 defect. When a rule doesn't fit, change this document in the same commit and record why in
 [`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map
-onto this repository, and what doesn't follow them yet.
+onto this repository.
 
 ## 0. This repository
 
-| Crate | Layer | Status | Owns |
-| ----- | ----- | ------ | ---- |
-| `libpavuc` | Domain and use cases | exists | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; headless |
-| `pavuc-tui-ui` | Design system | planned | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
-| `pavuc` | Frontend | exists | The binary: cli, config, settings, logger, the loop, screens (state, view model, view) and widgets |
+| Crate | Layer | Owns |
+| ----- | ----- | ---- |
+| `libpavuc` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless |
+| `pavuc-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
+| `pavuc` | Frontend | The binary: cli, config, settings, logger, the loop, screens (state, view model, view) and widgets |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
 repository root, not in `crates/` (§2).
-
-### Migration pending
-
-The code predates these rules; the refactor that brings it here comes next (the user,
-2026-12-05). Until it lands, this is what differs. Nothing here excuses new code from a rule:
-new code follows the rules, and a change that touches an item below moves it toward them.
-
-- **New crates** to create: `pavuc-tui-ui`.
-- **Manifests against [CRATES.md](CRATES.md)**: none break it (2026-12-05), apart from the planned crates.
-- **UI** (§4.1): the look moves into the design system crate (tokens, atoms, molecules); each screen splits into state (`mod.rs`), `view_model/` and `view/`; widgets become `Props` + `props(...)` + `render`; the loop takes its clock and key source as ports; UI tests by layer (§7.8).
-- **Tooling** from the template: `scripts/gates.sh` (with the `crates` gate, `scripts/check_crates.py`), `stress.sh`, `coverage.sh` and `measure.py`. Until then, the commands in AGENTS.md.
-- **Tests**: hand-written fakes at ports (§7.7) wherever a test needs time, input, a terminal or a service.
 
 ---
 

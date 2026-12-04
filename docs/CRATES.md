@@ -4,11 +4,9 @@ Every crate of pavuc, what it may depend on and what it owns. **This structure i
 rule**: a change to it needs a reason, the user's agreement, and lands here first. The
 template's `scripts/check_crates.py` (the `crates` gate) checks every manifest against the
 table and the diagram below. The layers and why they exist are in
-[ARCHITECTURE.md](ARCHITECTURE.md) §1 and §14; what the code doesn't follow yet is in its
-§0, "Migration pending".
+[ARCHITECTURE.md](ARCHITECTURE.md) §1 and §14; how they map onto this repository, its §0.
 
-The crates sit at the repository root, each in the folder of its name (planned ones
-included), not in `crates/`.
+The crates sit at the repository root, each in the folder of its name, not in `crates/`.
 
 ## The graph
 
@@ -20,7 +18,7 @@ flowchart TD
         pavuc[pavuc]
     end
     subgraph l1 [Design system: no domain logic]
-        pavuc_tui_ui[pavuc-tui-ui: planned]
+        pavuc_tui_ui[pavuc-tui-ui]
     end
     subgraph l2 [Domain and use cases]
         libpavuc[libpavuc]
@@ -57,8 +55,8 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
-| `libpavuc` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; headless | the terminal |
-| `pavuc-tui-ui` (planned) | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values | domain types; it never depends on a workspace crate |
+| `libpavuc` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless | the terminal |
+| `pavuc-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values | domain types; it never depends on a workspace crate |
 | `pavuc` | Frontend | The binary: cli, config, settings, logger, the loop, screens (state, view model, view) and widgets | PulseAudio code |
 
 **Headless first**: everything pavuc does runs without a UI, so every frontend and the

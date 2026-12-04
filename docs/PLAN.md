@@ -63,7 +63,7 @@ Unchanged: [README.md](../README.md).
 - [x] 1.4 The loop with its ports in `ui/`, `screens/mixer` as state + view model + view,
       `widgets/`, the fakes; the old `ui/`, `app/state.rs` and `utils/` removed. Done
       when the 1512 frames are identical.
-- [ ] 1.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
+- [x] 1.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
       Migration pending emptied.
 
 ## Progress
@@ -75,3 +75,8 @@ Unchanged: [README.md](../README.md).
   PipeWire server (its own runtime directory, not the user's session): the tabs answer
   their keys, killing and restarting `pipewire-pulse` shows "lost" then "Reconnected", and
   `q` exits 0.
+- 1.5: `scripts/gates.sh` passes with the `crates` gate ("3 crates follow
+  docs/CRATES.md"); `stress.sh 20`: 20 x 3 binaries, no failures. `pavuc-tui-ui` is
+  published before `pavuc`, which needs it (`deploy.yml`), and has its own coverage flag.
+  Release builds are stripped (`[profile.release]`); `deploy.yml` already stripped the
+  shipped binary. The packaging dry run (`cargo publish --dry-run`) was not run.
