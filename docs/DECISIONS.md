@@ -61,3 +61,28 @@ weekly pull request, and every GitHub Actions update into another. **Why**: one 
 request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
 pull requests of their own (more pull requests). **Cost**: a major that breaks the build
 holds the whole group until it's fixed in that pull request.
+
+## 2026-12-05 The migration (docs/PLAN.md milestone 1)
+
+### The audio server and the clock are ports of libpavuc
+
+**Decision**: the loop holds a `Box<dyn libpavuc::Server>` (iterate, snapshot, execute,
+take failures), which `PulseClient` implements, and reads a `libpavuc::clock::Clock` for
+its reconnect interval; reconnecting is a function it is given. **Why**: the loop (what
+it redraws, the commands keys send, reconnecting every second) is tested against a fake
+server and a manual clock, without an audio server or waiting. **Alternatives**: the ports
+in the binary (the library's own example could not use them).
+
+### The loop keeps its tick and draws only on a change
+
+**Decision**: the loop waits up to `tick` for a key, as before, and draws only when the
+snapshot, a refusal, a key, a resize or the connection changed; not the template's
+30-frames-a-second loop. **Why**: the server's changes arrive through its main loop,
+pumped every tick; redrawing when nothing changed only costs CPU.
+
+### Every key press clears the status line
+
+**Decision**: the input port passes a press the mixer has no use for (an F-key, a Ctrl or
+Alt chord) as `Key::Other` instead of dropping it, and the screen clears the status line
+on every key. **Why**: that is what the loop did before the port; dropping them would
+leave a stale message up after a press.

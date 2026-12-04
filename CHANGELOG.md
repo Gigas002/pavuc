@@ -20,6 +20,8 @@ Changes from the audit in [docs/AUDIT.md](docs/AUDIT.md).
 - `libpavuc`: `Command`, `PulseClient::connect_to`, `PulseClient::take_failures`,
   `volume::scale`, `volume::step_percent`, `volume::max`, `volume::MAX`.
 - `libpavuc/examples/list.rs`, listed under 0.1.0 but missing until now.
+- `libpavuc`: the `Server` trait, which `PulseClient` implements, and `clock` (`Clock`,
+  `SystemClock`, `ManualClock`): the ports a frontend is tested through.
 - `pavuc`: reconnects when the audio server restarts.
 - `pavuc`: refused commands are shown in the status line.
 - `pavuc`: `--log-file` / `log_file`; Ctrl+C quits.

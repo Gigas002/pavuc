@@ -1,165 +1,154 @@
-use ratatui::Terminal;
-use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::KeyCode;
+use std::cell::RefCell;
+use std::io;
+use std::rc::Rc;
+use std::time::Duration;
 
-use super::{ITEM_HEIGHT, render};
-use crate::app::App;
-use crate::app::tests::sample_app;
+use libpavuc::Command;
+use libpavuc::clock::{Clock, ManualClock};
 
-/// Renders `app` into a `width` x `height` test terminal and returns the
-/// screen as text, one line per row.
-fn draw(app: &App, width: u16, height: u16) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
-    terminal.draw(|frame| render(frame, app)).expect("draw");
-    let buffer = terminal.backend().buffer();
-    (0..height)
-        .map(|y| {
-            (0..width)
-                .map(|x| buffer[(x, y)].symbol().to_string())
-                .collect::<String>()
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+use super::{Ports, RECONNECT_INTERVAL, run};
+use crate::screens::mixer::MixerScreen;
+use crate::testing::{FakeServer, Scripted, ServerLog, Step, Turn, sample_state};
+use crate::ui::input::Key;
+
+const TICK: Duration = Duration::from_millis(100);
+
+/// What a run did: the draws (each one's status line), the commands sent, the connects.
+struct Run {
+    screen: MixerScreen,
+    draws: Vec<String>,
+    log: Rc<RefCell<ServerLog>>,
+    connects: Vec<Duration>,
+    result: io::Result<()>,
 }
 
-#[test]
-fn item_height_fits_stream_card_layout() {
-    assert_eq!(ITEM_HEIGHT, 4);
-}
-
-/// Regression: a terminal shorter than the header + one card (e.g. 10x3)
-/// panicked with "index outside of buffer".
-#[test]
-fn renders_every_tab_and_popup_at_tiny_sizes() {
-    for tab in ['1', '2', '3', '4', '5'] {
-        let mut app = sample_app();
-        app.handle_key(KeyCode::Char(tab));
-        for popup in [false, true] {
-            if popup {
-                app.handle_key(KeyCode::Enter);
-            }
-            for width in [1, 2, 3, 5, 8, 13, 21, 40] {
-                for height in 1..=12 {
-                    draw(&app, width, height);
+/// Runs the loop on `turns` of the first server and `steps` of input; reconnecting gives
+/// a server of `reconnected` turns when it is given, and fails otherwise.
+fn play(turns: Vec<Turn>, steps: Vec<Step>, reconnected: Option<Vec<Turn>>) -> Run {
+    let clock = ManualClock::new();
+    let log = Rc::new(RefCell::new(ServerLog::default()));
+    let mut screen = MixerScreen::default();
+    let mut draws = Vec::new();
+    let mut connects = Vec::new();
+    let mut events = Scripted::new(&clock, steps);
+    let mut next = reconnected;
+    let result = run(
+        &mut screen,
+        Box::new(FakeServer::new(turns, &log)),
+        TICK,
+        Ports {
+            connect: &mut || {
+                connects.push(clock.now());
+                match next.take() {
+                    Some(turns) => Ok(Box::new(FakeServer::new(turns, &log))),
+                    None => Err("refused".to_string()),
                 }
-            }
-        }
+            },
+            events: &mut events,
+            clock: &clock,
+            draw: &mut |screen| {
+                draws.push(screen.status.clone());
+                Ok(())
+            },
+        },
+    );
+    Run {
+        screen,
+        draws,
+        log,
+        connects,
+        result,
     }
 }
 
 #[test]
-fn shows_tabs_streams_and_footer() {
-    let app = sample_app();
-    let screen = draw(&app, 100, 20);
-    assert!(screen.contains("1:Playback"));
-    assert!(screen.contains("5:Configuration"));
-    assert!(screen.contains("music"));
-    assert!(screen.contains("→ speakers description"));
-    assert!(screen.contains("50%"));
-    assert!(screen.contains("q quit"));
+fn quits_on_q_after_one_draw() {
+    let run = play(vec![], vec![Step::Key(Key::Char('q'))], None);
+    assert!(run.result.is_ok());
+    assert!(run.screen.should_quit);
+    assert_eq!(run.draws.len(), 1);
 }
 
 #[test]
-fn device_tab_marks_default_and_port() {
-    let mut app = sample_app();
-    app.handle_key(KeyCode::Char('3'));
-    let screen = draw(&app, 100, 20);
-    assert!(screen.contains("★ default"));
-    assert!(screen.contains("Port: hdmi port"));
-    assert!(screen.contains("[Idle]"));
+fn draws_only_when_something_changed() {
+    let steps = vec![
+        Step::Wait,
+        Step::Wait,
+        Step::Resize,
+        Step::Wait,
+        Step::Key(Key::Char('q')),
+    ];
+    let run = play(vec![Turn::Idle], steps, None);
+    assert_eq!(run.draws.len(), 2, "the first frame and the resize");
 }
 
 #[test]
-fn empty_tab_explains_itself() {
-    let screen = draw(&App::default(), 80, 12);
-    assert!(screen.contains("No applications are playing audio."));
+fn a_new_snapshot_is_shown_and_keys_send_commands() {
+    let steps = vec![Step::Key(Key::Char('m')), Step::Key(Key::Char('q'))];
+    let run = play(vec![Turn::Changed(sample_state())], steps, None);
+    assert!(run.result.is_ok());
+    assert_eq!(run.screen.state.sink_inputs.len(), 2);
+    assert_eq!(
+        run.log.borrow().executed,
+        vec![Command::SetSinkInputMute {
+            index: 100,
+            mute: true
+        }]
+    );
 }
 
 #[test]
-fn popup_lists_choices() {
-    let mut app = sample_app();
-    app.handle_key(KeyCode::Char('5'));
-    app.handle_key(KeyCode::Enter);
-    let screen = draw(&app, 100, 20);
-    assert!(screen.contains("Select profile"));
-    assert!(screen.contains("Analog Stereo"));
-    assert!(screen.contains("➤ Off"));
+fn a_refused_command_shows_in_the_status_line() {
+    let turns = vec![Turn::Idle, Turn::Refused(vec!["could not mute".into()])];
+    let run = play(turns, vec![Step::Wait, Step::Key(Key::Char('q'))], None);
+    assert_eq!(run.draws, vec!["", "Could not mute"]);
 }
 
 #[test]
-fn status_message_is_shown_in_footer() {
-    let mut app = sample_app();
-    app.status = "hello status".to_string();
-    assert!(draw(&app, 100, 20).contains("hello status"));
+fn a_lost_server_is_retried_every_interval_until_it_is_back() {
+    let turns = vec![Turn::Changed(sample_state()), Turn::Lost];
+    let waits = (RECONNECT_INTERVAL.as_millis() / TICK.as_millis()) as usize;
+    let mut steps = vec![Step::Wait];
+    // One interval with the server refusing, a second until it accepts.
+    steps.extend(std::iter::repeat_n(Step::Wait, 2 * waits));
+    steps.push(Step::Key(Key::Char('q')));
+    let back = vec![Turn::Changed(sample_state())];
+
+    let clock_free = play(turns.clone(), steps.clone(), None);
+    assert!(
+        clock_free.screen.disconnected,
+        "never back without a server"
+    );
+    // The loss shows on the second turn, after the first wait.
+    assert_eq!(
+        clock_free.connects,
+        vec![TICK + RECONNECT_INTERVAL, TICK + 2 * RECONNECT_INTERVAL],
+        "one attempt per interval"
+    );
+
+    let run = play(turns, steps, Some(back));
+    assert!(!run.screen.disconnected);
+    assert_eq!(run.connects, vec![TICK + RECONNECT_INTERVAL]);
+    assert!(
+        run.draws
+            .contains(&"Connection to the audio server lost, reconnecting...".to_string())
+    );
+    assert!(
+        run.draws
+            .contains(&"Reconnected to the audio server".to_string())
+    );
+    assert_eq!(
+        run.screen.state.sink_inputs.len(),
+        2,
+        "the new server's snapshot"
+    );
 }
 
 #[test]
-fn selected_item_stays_visible_when_scrolling() {
-    let mut app = sample_app();
-    app.handle_key(KeyCode::Down);
-    // Room for the header, one card and the footer only.
-    let screen = draw(&app, 80, 8);
-    assert!(screen.contains("video"));
-    assert!(!screen.contains("music"));
-}
-
-/// Stream and device names come from other programs (a browser sets the
-/// media name from the page title). Terminal control characters in them
-/// must never reach the terminal.
-#[test]
-fn control_characters_in_names_are_not_rendered() {
-    let mut app = sample_app();
-    let mut state = app.state.clone();
-    let evil = "evil\u{1b}]0;PWNED\u{7}\u{1b}[2J\r\nname\u{9b}31m";
-    state.sink_inputs[0].name = evil.to_string();
-    state.sinks[0].description = evil.to_string();
-    app.update_state(state);
-    for tab in ['1', '3'] {
-        app.handle_key(KeyCode::Char(tab));
-        app.handle_key(KeyCode::Enter);
-        let screen = draw(&app, 120, 20);
-        assert!(screen.contains("evil"));
-        assert!(
-            !screen.chars().any(|c| c.is_control() && c != '\n'),
-            "control character rendered: {screen:?}"
-        );
-        app.handle_key(KeyCode::Esc);
-    }
-}
-
-#[test]
-fn disconnected_screen_says_it_is_waiting() {
-    let mut app = sample_app();
-    app.set_disconnected();
-    let screen = draw(&app, 100, 12);
-    assert!(screen.contains("Waiting for the audio server"));
-    assert!(screen.contains("reconnecting"));
-}
-
-/// Regression: a stream without volume control showed "Press Enter to
-/// change", the Configuration tab's hint, where its gauge would be.
-#[test]
-fn stream_without_volume_says_so() {
-    let mut app = sample_app();
-    let mut state = app.state.clone();
-    state.sink_inputs[0].has_volume = false;
-    app.update_state(state);
-    let screen = draw(&app, 100, 20);
-    assert!(screen.contains("No volume control"));
-    assert!(!screen.contains("Press Enter to change"));
-
-    app.handle_key(KeyCode::Char('5'));
-    assert!(draw(&app, 100, 20).contains("Press Enter to change"));
-}
-
-#[test]
-fn popup_with_u16_max_entries_renders() {
-    let mut app = sample_app();
-    app.handle_key(KeyCode::Char('5'));
-    let mut state = app.state.clone();
-    let profile = state.cards[0].profiles[0].clone();
-    state.cards[0].profiles = vec![profile; 65_534];
-    app.update_state(state);
-    app.handle_key(KeyCode::Enter);
-    assert!(draw(&app, 60, 20).contains("Select profile"));
+fn an_input_error_ends_the_loop() {
+    let run = play(vec![], vec![], None);
+    assert_eq!(
+        run.result.expect_err("no input").kind(),
+        io::ErrorKind::UnexpectedEof
+    );
 }

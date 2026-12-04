@@ -1,7 +1,20 @@
-//! Application state and input handling for the pavuc TUI.
+//! The mixer, pavuc's one screen: the five tabs of pavucontrol, each a list of streams,
+//! devices or cards, and the picker that opens over them. This module holds the state and
+//! what keys do to it (the commands they send); [`view_model`] turns it into what is shown,
+//! and [`view`] draws that.
 
 use libpavuc::{Command, PulseState, volume};
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use crate::ui::input::Key;
+
+pub mod picker;
+pub mod view;
+pub mod view_model;
+
+#[cfg(test)]
+mod tests;
+
+pub use picker::{Popup, PopupItem, PopupKind};
 
 /// The five tabs, matching pavucontrol exactly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,45 +58,9 @@ const COARSE_STEP: i64 = 5;
 /// Fine volume step applied with the `<` / `>` keys.
 const FINE_STEP: i64 = 1;
 
-/// A modal selection popup (device routing, port, or profile picker).
-pub struct Popup {
-    /// What the popup selects and which object it applies to.
-    pub kind: PopupKind,
-    /// Heading shown at the top of the popup.
-    pub title: String,
-    /// Selectable entries.
-    pub items: Vec<PopupItem>,
-    /// Currently highlighted entry.
-    pub selected: usize,
-}
-
-/// One selectable entry in a [`Popup`].
-pub struct PopupItem {
-    /// Text shown to the user.
-    pub label: String,
-    /// Opaque value (port/profile name, or stringified device index) applied on confirm.
-    pub value: String,
-    /// Whether the entry is currently available (greyed out otherwise).
-    pub available: bool,
-}
-
-/// What a [`Popup`] configures.
-pub enum PopupKind {
-    /// Move a playback stream to the sink with the chosen index.
-    MoveSinkInput(u32),
-    /// Move a recording stream to the source with the chosen index.
-    MoveSourceOutput(u32),
-    /// Set the active port of the sink with the given index.
-    SinkPort(u32),
-    /// Set the active port of the source with the given index.
-    SourcePort(u32),
-    /// Set the active profile of the card with the given index.
-    CardProfile(u32),
-}
-
-/// The full application state.
+/// The mixer's state.
 #[derive(Default)]
-pub struct App {
+pub struct MixerScreen {
     /// Latest snapshot of the server.
     pub state: PulseState,
     /// Index into [`Tab::ALL`].
@@ -100,7 +77,7 @@ pub struct App {
     pub disconnected: bool,
 }
 
-impl App {
+impl MixerScreen {
     /// The currently active tab.
     pub fn current_tab(&self) -> Tab {
         Tab::ALL[self.tab]
@@ -208,49 +185,45 @@ impl App {
         self.selected[self.tab] = value;
     }
 
-    /// Handles a key event (with modifiers) and returns the command to send.
-    ///
-    /// Ctrl+C quits from anywhere. Other Ctrl/Alt chords are ignored so they
-    /// don't trigger the plain key's action (Ctrl+X must not kill a stream).
-    pub fn handle_key_event(&mut self, key: KeyEvent) -> Option<Command> {
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
-            self.should_quit = true;
-            return None;
+    /// Handles a key press: clears the status line, then returns the command to send, if
+    /// any. Ctrl-C quits from anywhere; a key with no use does nothing else.
+    pub fn key(&mut self, key: Key) -> Option<Command> {
+        self.status.clear();
+        match key {
+            Key::Interrupt => {
+                self.should_quit = true;
+                None
+            }
+            Key::Other => None,
+            key => self.handle_key(key),
         }
-        if key
-            .modifiers
-            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-        {
-            return None;
-        }
-        self.handle_key(key.code)
     }
 
     /// Handles a key press and returns the command to send, if any.
-    pub fn handle_key(&mut self, code: KeyCode) -> Option<Command> {
+    fn handle_key(&mut self, code: Key) -> Option<Command> {
         if self.popup.is_some() {
             return self.handle_popup_key(code);
         }
 
         match code {
-            KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
-            KeyCode::Char('1') => self.tab = 0,
-            KeyCode::Char('2') => self.tab = 1,
-            KeyCode::Char('3') => self.tab = 2,
-            KeyCode::Char('4') => self.tab = 3,
-            KeyCode::Char('5') => self.tab = 4,
-            KeyCode::Tab => self.tab = (self.tab + 1) % Tab::ALL.len(),
-            KeyCode::BackTab => self.tab = (self.tab + Tab::ALL.len() - 1) % Tab::ALL.len(),
-            KeyCode::Up | KeyCode::Char('k') => self.move_selection(-1),
-            KeyCode::Down | KeyCode::Char('j') => self.move_selection(1),
-            KeyCode::Left | KeyCode::Char('h') => return self.adjust_volume(-COARSE_STEP),
-            KeyCode::Right | KeyCode::Char('l') => return self.adjust_volume(COARSE_STEP),
-            KeyCode::Char('<' | ',') => return self.adjust_volume(-FINE_STEP),
-            KeyCode::Char('>' | '.') => return self.adjust_volume(FINE_STEP),
-            KeyCode::Char('m') => return self.toggle_mute(),
-            KeyCode::Char('d') => return self.set_default(),
-            KeyCode::Char('x') => return self.kill_stream(),
-            KeyCode::Enter => self.open_popup(),
+            Key::Char('q') | Key::Esc => self.should_quit = true,
+            Key::Char('1') => self.tab = 0,
+            Key::Char('2') => self.tab = 1,
+            Key::Char('3') => self.tab = 2,
+            Key::Char('4') => self.tab = 3,
+            Key::Char('5') => self.tab = 4,
+            Key::Tab => self.tab = (self.tab + 1) % Tab::ALL.len(),
+            Key::BackTab => self.tab = (self.tab + Tab::ALL.len() - 1) % Tab::ALL.len(),
+            Key::Up | Key::Char('k') => self.move_selection(-1),
+            Key::Down | Key::Char('j') => self.move_selection(1),
+            Key::Left | Key::Char('h') => return self.adjust_volume(-COARSE_STEP),
+            Key::Right | Key::Char('l') => return self.adjust_volume(COARSE_STEP),
+            Key::Char('<' | ',') => return self.adjust_volume(-FINE_STEP),
+            Key::Char('>' | '.') => return self.adjust_volume(FINE_STEP),
+            Key::Char('m') => return self.toggle_mute(),
+            Key::Char('d') => return self.set_default(),
+            Key::Char('x') => return self.kill_stream(),
+            Key::Enter => self.open_popup(),
             _ => {}
         }
         None
@@ -521,54 +494,23 @@ impl App {
         }
     }
 
-    fn handle_popup_key(&mut self, code: KeyCode) -> Option<Command> {
+    fn handle_popup_key(&mut self, code: Key) -> Option<Command> {
         let popup = self.popup.as_mut()?;
         match code {
-            KeyCode::Esc | KeyCode::Char('q') => self.popup = None,
-            KeyCode::Up | KeyCode::Char('k') => {
+            Key::Esc | Key::Char('q') => self.popup = None,
+            Key::Up | Key::Char('k') => {
                 if !popup.items.is_empty() {
                     popup.selected = (popup.selected + popup.items.len() - 1) % popup.items.len();
                 }
             }
-            KeyCode::Down | KeyCode::Char('j') => {
+            Key::Down | Key::Char('j') => {
                 if !popup.items.is_empty() {
                     popup.selected = (popup.selected + 1) % popup.items.len();
                 }
             }
-            KeyCode::Enter => return self.popup.take().and_then(|p| p.confirm()),
+            Key::Enter => return self.popup.take().and_then(|p| p.confirm()),
             _ => {}
         }
         None
-    }
-}
-
-impl Popup {
-    /// The command for the highlighted entry.
-    fn confirm(self) -> Option<Command> {
-        let item = self.items.into_iter().nth(self.selected)?;
-        match self.kind {
-            PopupKind::MoveSinkInput(index) => item
-                .value
-                .parse()
-                .ok()
-                .map(|sink| Command::MoveSinkInput { index, sink }),
-            PopupKind::MoveSourceOutput(index) => item
-                .value
-                .parse()
-                .ok()
-                .map(|source| Command::MoveSourceOutput { index, source }),
-            PopupKind::SinkPort(index) => Some(Command::SetSinkPort {
-                index,
-                port: item.value,
-            }),
-            PopupKind::SourcePort(index) => Some(Command::SetSourcePort {
-                index,
-                port: item.value,
-            }),
-            PopupKind::CardProfile(card) => Some(Command::SetCardProfile {
-                card,
-                profile: item.value,
-            }),
-        }
     }
 }

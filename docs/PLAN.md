@@ -60,7 +60,7 @@ Unchanged: [README.md](../README.md).
 - [x] 1.1 Dependencies updated, dependabot grouped (b35e047).
 - [x] 1.2 `libpavuc`: the `Server` and `Clock` ports; the loop uses them.
 - [x] 1.3 `pavuc-tui-ui`: tokens, atoms, molecules, each tested on its own.
-- [ ] 1.4 The loop with its ports in `ui/`, `screens/mixer` as state + view model + view,
+- [x] 1.4 The loop with its ports in `ui/`, `screens/mixer` as state + view model + view,
       `widgets/`, the fakes; the old `ui/`, `app/state.rs` and `utils/` removed. Done
       when the 1512 frames are identical.
 - [ ] 1.5 The template's scripts and the `crates` gate in CI; AGENTS.md's commands; §0's
@@ -69,3 +69,9 @@ Unchanged: [README.md](../README.md).
 ## Progress
 
 - 1.1 b35e047.
+- 1.2 601c4f9.
+- 1.3 4109a5b: the workspace sets the lints for every crate.
+- 1.4: the 1512 frames are identical. Run in a pseudo-terminal against a private
+  PipeWire server (its own runtime directory, not the user's session): the tabs answer
+  their keys, killing and restarting `pipewire-pulse` shows "lost" then "Reconnected", and
+  `q` exits 0.
