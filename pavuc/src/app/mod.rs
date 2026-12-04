@@ -1,8 +1,9 @@
 //! Application state machine and main event loop.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use libpavuc::PulseClient;
+use libpavuc::clock::{Clock, SystemClock};
+use libpavuc::{PulseClient, Server};
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 
 use crate::settings::Settings;
@@ -26,28 +27,31 @@ const RECONNECT_INTERVAL: Duration = Duration::from_secs(1);
 /// encounters an unrecoverable error.
 pub fn run(settings: Settings) -> Result<(), Box<dyn std::error::Error>> {
     let client = connect(&settings)?;
+    let clock = SystemClock::start();
 
     crate::logger::pause_stderr(true);
     let mut terminal = ratatui::init();
-    let result = event_loop(&mut terminal, client, &settings);
+    let result = event_loop(&mut terminal, client, &clock, &settings);
     ratatui::restore();
     crate::logger::pause_stderr(false);
     result
 }
 
-fn connect(settings: &Settings) -> Result<PulseClient, String> {
+fn connect(settings: &Settings) -> Result<Box<dyn Server>, String> {
     PulseClient::connect(&settings.client_name)
+        .map(|client| Box::new(client) as Box<dyn Server>)
         .map_err(|error| format!("{error} (is PulseAudio or pipewire-pulse running?)"))
 }
 
 fn event_loop(
     terminal: &mut ratatui::DefaultTerminal,
-    client: PulseClient,
+    client: Box<dyn Server>,
+    clock: &dyn Clock,
     settings: &Settings,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::default();
     let mut client = Some(client);
-    let mut next_attempt = Instant::now();
+    let mut next_attempt = clock.now();
     // Redraw only when something visible changed, not on every tick.
     let mut redraw = true;
 
@@ -69,11 +73,11 @@ fn event_loop(
                     tracing::warn!("{error}; reconnecting");
                     client = None;
                     app.set_disconnected();
-                    next_attempt = Instant::now() + RECONNECT_INTERVAL;
+                    next_attempt = clock.now() + RECONNECT_INTERVAL;
                     redraw = true;
                 }
             },
-            None if Instant::now() >= next_attempt => match connect(settings) {
+            None if clock.now() >= next_attempt => match connect(settings) {
                 Ok(connected) => {
                     tracing::info!("reconnected to the audio server");
                     client = Some(connected);
@@ -82,7 +86,7 @@ fn event_loop(
                 }
                 Err(error) => {
                     tracing::debug!("reconnect failed: {error}");
-                    next_attempt = Instant::now() + RECONNECT_INTERVAL;
+                    next_attempt = clock.now() + RECONNECT_INTERVAL;
                 }
             },
             None => {}

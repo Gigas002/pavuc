@@ -10,6 +10,8 @@
 //!   mute, move streams, change card profiles, select ports, set defaults).
 //! - [`PulseState`] is an owned snapshot of everything pavucontrol shows
 //!   (sinks, sources, playback/recording streams, and cards).
+//! - [`Server`] and [`clock::Clock`] are the ports a frontend drives: the
+//!   connection and the time, each with a fake for tests.
 //!
 //! # Example
 //!
@@ -32,12 +34,15 @@
 #![warn(missing_docs)]
 
 mod client;
+pub mod clock;
 mod command;
 mod error;
 mod model;
+pub mod server;
 pub mod volume;
 
 pub use client::PulseClient;
 pub use command::Command;
 pub use error::{Error, Result};
 pub use model::{Card, Device, DeviceState, Port, Profile, PulseState, Stream};
+pub use server::Server;
