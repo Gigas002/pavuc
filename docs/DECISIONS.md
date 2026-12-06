@@ -1,0 +1,88 @@
+# Decisions
+
+Why pavuc is the way it is. One entry per decision: dependencies above all
+(ARCHITECTURE.md §10.2), but also layouts, formats and trade-offs a newcomer would
+question. Newest last. When a decision is reversed, add a new entry and point the old one
+to it; don't delete history.
+
+Format:
+
+```markdown
+## <YYYY-MM-DD> <short title>
+
+**Decision**: <what>. **Why**: <the reason, the constraint>. **Alternatives**: <what else
+was considered, and why not>. **Cost**: <weight, binary size, lock-in>, if any.
+```
+
+---
+
+## 2026-12-05 The target architecture, from the rust template
+
+### Layers and crate rules
+
+**Decision** (the user, through the QA selector): pavuc follows the rust template's layers
+(ARCHITECTURE.md §1.1): `libpavuc` holds the domain and the use cases together (one
+frontend shares them, so a separate use-case crate would add nothing yet); the look is the
+design system `pavuc-tui-ui`. The crate rules are [CRATES.md](CRATES.md), checked by the
+template's `scripts/check_crates.py`; the crates stay at the repository root and keep
+their names. **Why**: the frontends only read input and draw, so behaviour is the same
+everywhere and tested without a UI; the compiler enforces the boundaries.
+**Alternatives**: moving every crate into `crates/` (path churn for CI and packaging), a
+use-case crate in every repository (busywork for one frontend). **Cost**: the refactor in
+ARCHITECTURE.md §0.
+
+### UI: design system, screens as state + view model + view
+
+**Decision** (the user): the UI's look lives in its own design system crate (tokens, atoms,
+molecules; plain values, no domain), and each screen is state, a pure view model and a pure
+view; widgets are props and render (ARCHITECTURE.md §4.1). **Why**: what a screen says is
+tested without a terminal, its layout from a view model built by hand; the look is set in
+one place. **Alternatives**: a design-system module inside the frontend (nothing stops
+domain types leaking in), draw functions reading state directly (every test through the
+screen).
+
+### Fakes at ports, no mock library
+
+**Decision**: what tests can't use for real (time, input, a terminal, a service) sits behind
+a port with a hand-written fake (ARCHITECTURE.md §7.7). **Why**: mocks pin how code works
+inside and break on every refactor; fakes are asserted on results.
+
+### Questions through the QA selector, up front
+
+**Decision** (the user): agents ask every open question before a job, in the question
+selector, each option with its pros and cons, the recommended one first (AGENTS.md rule
+9); a point enters the docs only once agreed there (rule 12). **Why**: the user decides
+what matters once, with the trade-offs in view, instead of finding a guess in the code.
+
+### Dependabot: one grouped pull request
+
+**Decision** (the user): dependabot groups every Cargo update, majors included, into one
+weekly pull request, and every GitHub Actions update into another. **Why**: one pull
+request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
+pull requests of their own (more pull requests). **Cost**: a major that breaks the build
+holds the whole group until it's fixed in that pull request.
+
+## 2026-12-05 The migration (docs/PLAN.md milestone 1)
+
+### The audio server and the clock are ports of libpavuc
+
+**Decision**: the loop holds a `Box<dyn libpavuc::Server>` (iterate, snapshot, execute,
+take failures), which `PulseClient` implements, and reads a `libpavuc::clock::Clock` for
+its reconnect interval; reconnecting is a function it is given. **Why**: the loop (what
+it redraws, the commands keys send, reconnecting every second) is tested against a fake
+server and a manual clock, without an audio server or waiting. **Alternatives**: the ports
+in the binary (the library's own example could not use them).
+
+### The loop keeps its tick and draws only on a change
+
+**Decision**: the loop waits up to `tick` for a key, as before, and draws only when the
+snapshot, a refusal, a key, a resize or the connection changed; not the template's
+30-frames-a-second loop. **Why**: the server's changes arrive through its main loop,
+pumped every tick; redrawing when nothing changed only costs CPU.
+
+### Every key press clears the status line
+
+**Decision**: the input port passes a press the mixer has no use for (an F-key, a Ctrl or
+Alt chord) as `Key::Other` instead of dropping it, and the screen clears the status line
+on every key. **Why**: that is what the loop did before the port; dropping them would
+leave a stale message up after a press.

@@ -18,7 +18,7 @@ jobs:
         with:
           tool: cargo-deny
 
-      # All checks, as docs/ARCHITECTURE.md §8 requires: advisories, bans,
+      # All checks, as docs/ARCHITECTURE.md §10.3 requires: advisories, bans,
       # licenses and sources.
       - name: Run cargo deny
         run: cargo deny check

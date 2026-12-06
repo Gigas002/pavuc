@@ -71,8 +71,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # pavuc is the binary crate, libpavuc is the library crate
-        package: [pavuc, libpavuc]
+        # pavuc is the binary crate, libpavuc the library, pavuc-tui-ui the design system
+        package: [pavuc, libpavuc, pavuc-tui-ui]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest

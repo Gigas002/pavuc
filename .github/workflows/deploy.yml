@@ -11,9 +11,10 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # pavuc is the binary crate; libpavuc must be published first (dependency order)
+  # pavuc is the binary crate; it depends on libpavuc and pavuc-tui-ui, so they are
+  # published first (dependency order)
   BINARY_CRATES: '["pavuc"]'
-  PUBLISH_CRATES: '["libpavuc", "pavuc"]'
+  PUBLISH_CRATES: '["libpavuc", "pavuc-tui-ui", "pavuc"]'
 
 jobs:
   configure:

@@ -4,15 +4,16 @@
 //! same five tabs pavucontrol does: Playback, Recording, Output Devices,
 //! Input Devices and Configuration.
 
-#![forbid(unsafe_code)]
-
 mod app;
 mod cli;
 mod config;
 mod logger;
+mod screens;
 mod settings;
+#[cfg(test)]
+mod testing;
 mod ui;
-mod utils;
+mod widgets;
 
 use clap::Parser;
 
