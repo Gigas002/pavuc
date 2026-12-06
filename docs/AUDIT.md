@@ -194,3 +194,14 @@ sink_name=audit`) and silent streams (`pacat --device=audit < /dev/zero`):
 - [ ] A stream whose `media.name` holds escape sequences renders as inert
       text.
 - [ ] Idle CPU over 10 s is ~0 ms; `--tick-ms 0` is rejected.
+
+## 10. Audit pass after the architecture refactor (2026-12-07)
+
+Covers what the refactor wrote or moved (pavuc-tui-ui, the screens, the loop over its
+ports). Stream and device names, which applications choose, reach the terminal only through
+ratatui, which drops control characters; pavuc prints only its own start-up errors. No
+`unwrap` or `expect` is left outside tests. Gates green at the three feature levels (135
+tests each); `scripts/stress.sh 20`: 20 × 3 binaries, 0 failures; coverage 67.89 % of
+lines. Never run against the real sound server.
+
+Nothing was found.
