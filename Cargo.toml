@@ -8,11 +8,11 @@ license = "GPL-3.0-or-later"
 keywords = ["pulseaudio", "tui", "ratatui", "volume", "pavucontrol"]
 repository = "https://github.com/Gigas002/pavuc"
 readme = "README.md"
-version = "0.2.0"
+version = "0.2.1"
 
 [workspace.dependencies]
-libpavuc = { path = "libpavuc", version = "0.2.0" }
-pavuc-tui-ui = { path = "pavuc-tui-ui", version = "0.2.0" }
+libpavuc = { path = "libpavuc", version = "0.2.1" }
+pavuc-tui-ui = { path = "pavuc-tui-ui", version = "0.2.1" }
 libpulse-binding = "2"
 ratatui = { version = "0.30", features = ["crossterm"] }
 clap = { version = "4", features = ["derive"] }
