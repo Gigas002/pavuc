@@ -5,7 +5,7 @@ The terminal mixer: reads the flags and the config, connects to the audio server
 the [repository README](../../README.md).
 
 May depend on: `pavuc-core`, `pavuc-tui-ui`; restricted libraries: `clap`, `ratatui`,
-`toml`, `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
+`toml`, `tracing-subscriber` ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |

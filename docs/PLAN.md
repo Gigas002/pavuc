@@ -45,7 +45,7 @@ Unchanged: [README.md](../README.md).
 | pavuc | `widgets/` | The stream, device and card cards, the picker |
 | pavuc | `app/` | Connecting, the terminal's setup and restore, the loop run |
 
-**Crate rules**: [CRATES.md](CRATES.md) as agreed; no change.
+**Crate rules**: [CRATES.md](../crates/README.md) as agreed; no change.
 
 ## Risks and unknowns
 
