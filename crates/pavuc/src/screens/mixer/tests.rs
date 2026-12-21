@@ -1,4 +1,4 @@
-use libpavuc::{Command, PulseState, volume};
+use pavuc_core::{Command, PulseState, volume};
 
 use super::{MixerScreen, PopupKind, Tab};
 use crate::testing::{sample_screen, sample_state, stream};

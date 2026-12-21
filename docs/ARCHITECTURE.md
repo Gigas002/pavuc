@@ -10,7 +10,7 @@ onto this repository.
 
 | Crate | Layer | Owns |
 | ----- | ----- | ---- |
-| `libpavuc` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless |
+| `pavuc-core` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless |
 | `pavuc-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values |
 | `pavuc` | Frontend | The binary: cli, config, settings, logger, the loop, screens (state, view model, view) and widgets |
 

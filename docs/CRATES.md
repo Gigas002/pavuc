@@ -21,10 +21,10 @@ flowchart TD
         pavuc_tui_ui[pavuc-tui-ui]
     end
     subgraph l2 [Domain and use cases]
-        libpavuc[libpavuc]
+        pavuc_core[pavuc-core]
     end
 
-    pavuc --> libpavuc
+    pavuc --> pavuc_core
     pavuc --> pavuc_tui_ui
 ```
 
@@ -33,9 +33,9 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `libpavuc` |  |  | `libpulse-binding` |
+| `pavuc-core` |  |  | `libpulse-binding` |
 | `pavuc-tui-ui` |  |  | `ratatui` |
-| `pavuc` | `libpavuc`, `pavuc-tui-ui` |  | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
+| `pavuc` | `pavuc-core`, `pavuc-tui-ui` |  | `clap`, `ratatui`, `toml`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -55,7 +55,7 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
-| `libpavuc` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless | the terminal |
+| `pavuc-core` | Domain and use cases | PulseAudio: the client, commands, the model of sinks, sources and streams, volumes; the `Server` and `Clock` ports; headless | the terminal |
 | `pavuc-tui-ui` | Design system | The terminal's look: `tokens/` (the theme), `atoms/`, `molecules/`, from plain values | domain types; it never depends on a workspace crate |
 | `pavuc` | Frontend | The binary: cli, config, settings, logger, the loop, screens (state, view model, view) and widgets | PulseAudio code |
 

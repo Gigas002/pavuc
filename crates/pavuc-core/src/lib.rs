@@ -1,4 +1,4 @@
-//! `libpavuc` — the PulseAudio/PipeWire control library powering `pavuc`,
+//! `pavuc-core` — the PulseAudio/PipeWire control library powering `pavuc`,
 //! a TUI analogue of pavucontrol.
 //!
 //! pavucontrol is a PulseAudio client. On modern systems PipeWire ships
@@ -16,7 +16,7 @@
 //! # Example
 //!
 //! ```no_run
-//! use libpavuc::PulseClient;
+//! use pavuc_core::PulseClient;
 //!
 //! let mut client = PulseClient::connect("my-app")?;
 //! loop {
@@ -27,7 +27,7 @@
 //!     }
 //!     # break;
 //! }
-//! # Ok::<(), libpavuc::Error>(())
+//! # Ok::<(), pavuc_core::Error>(())
 //! ```
 
 mod client;

@@ -3,7 +3,7 @@
 //! what keys do to it (the commands they send); [`view_model`] turns it into what is shown,
 //! and [`view`] draws that.
 
-use libpavuc::{Command, PulseState, volume};
+use pavuc_core::{Command, PulseState, volume};
 
 use crate::ui::input::Key;
 

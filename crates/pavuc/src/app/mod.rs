@@ -1,7 +1,7 @@
 //! Connecting, the terminal's setup and restore, and the mixer run in the loop.
 
-use libpavuc::clock::SystemClock;
-use libpavuc::{PulseClient, Server};
+use pavuc_core::clock::SystemClock;
+use pavuc_core::{PulseClient, Server};
 
 use crate::screens::mixer::MixerScreen;
 use crate::screens::mixer::{view, view_model};

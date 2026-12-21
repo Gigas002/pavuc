@@ -1,7 +1,7 @@
 //! The picker over the mixer: what it applies to, its entries, and the command the chosen
 //! one sends.
 
-use libpavuc::Command;
+use pavuc_core::Command;
 
 #[cfg(test)]
 mod tests;

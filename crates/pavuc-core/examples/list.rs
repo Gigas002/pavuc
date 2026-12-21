@@ -1,14 +1,14 @@
 //! Prints one snapshot of the audio server: devices, streams and cards.
 //!
-//! A smoke test for libpavuc against a live PulseAudio or `pipewire-pulse`:
+//! A smoke test for pavuc-core against a live PulseAudio or `pipewire-pulse`:
 //!
 //! ```sh
-//! cargo run -p libpavuc --example list
+//! cargo run -p pavuc-core --example list
 //! ```
 
 use std::time::{Duration, Instant};
 
-use libpavuc::{PulseClient, PulseState};
+use pavuc_core::{PulseClient, PulseState};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut client = PulseClient::connect("libpavuc-list")?;

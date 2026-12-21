@@ -14,7 +14,7 @@ name = "pavuc"
 path = "src/main.rs"
 
 [dependencies]
-libpavuc.workspace = true
+pavuc-core.workspace = true
 pavuc-tui-ui.workspace = true
 ratatui.workspace = true
 clap.workspace = true

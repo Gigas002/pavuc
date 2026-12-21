@@ -41,7 +41,7 @@ fn channel_volumes_caps_at_channels_max() {
 /// Manual smoke test — requires PulseAudio or `pipewire-pulse` running.
 ///
 /// ```sh
-/// cargo test -p libpavuc connect_snapshot_smoke -- --ignored --nocapture
+/// cargo test -p pavuc-core connect_snapshot_smoke -- --ignored --nocapture
 /// ```
 #[test]
 #[ignore = "requires a running PulseAudio or pipewire-pulse server"]

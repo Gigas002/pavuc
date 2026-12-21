@@ -1,4 +1,4 @@
-use libpavuc::Command;
+use pavuc_core::Command;
 
 use super::{Popup, PopupItem, PopupKind};
 

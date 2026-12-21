@@ -7,8 +7,8 @@ use std::io;
 use std::rc::Rc;
 use std::time::Duration;
 
-use libpavuc::clock::ManualClock;
-use libpavuc::{
+use pavuc_core::clock::ManualClock;
+use pavuc_core::{
     Card, Command, Device, DeviceState, Error, Port, Profile, PulseState, Result, Server, Stream,
     volume,
 };

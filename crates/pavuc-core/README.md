@@ -1,4 +1,4 @@
-# libpavuc
+# pavuc-core
 
 pavuc's audio library, without a terminal: the PulseAudio connection (PipeWire through
 `pipewire-pulse` too), the snapshot of everything it shows, the commands it runs, and the

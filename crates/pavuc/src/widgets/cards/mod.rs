@@ -1,7 +1,7 @@
 //! A stream, a device or a sound card as a card: its name, its badges, a subtitle (where it
 //! plays, its port, its profile), and its volume level or a note.
 
-use libpavuc::{Card as SoundCard, Device, PulseState, Stream, volume};
+use pavuc_core::{Card as SoundCard, Device, PulseState, Stream, volume};
 use pavuc_tui_ui::atoms::badge::Badge;
 use pavuc_tui_ui::atoms::level::{Level, State};
 use pavuc_tui_ui::molecules::card::{Body, Card};

@@ -1,11 +1,11 @@
 # pavuc (binary)
 
 The terminal mixer: reads the flags and the config, connects to the audio server through
-`libpavuc`, and runs the mixer screen, drawn with `pavuc-tui-ui`. Users' documentation is
+`pavuc-core`, and runs the mixer screen, drawn with `pavuc-tui-ui`. Users' documentation is
 the [repository README](../../README.md).
 
-May depend on: `libpavuc`, `pavuc-tui-ui`; restricted libraries: `clap`, `ratatui`, `toml`,
-`tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
+May depend on: `pavuc-core`, `pavuc-tui-ui`; restricted libraries: `clap`, `ratatui`,
+`toml`, `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

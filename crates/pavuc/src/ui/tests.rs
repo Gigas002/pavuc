@@ -3,8 +3,8 @@ use std::io;
 use std::rc::Rc;
 use std::time::Duration;
 
-use libpavuc::Command;
-use libpavuc::clock::{Clock, ManualClock};
+use pavuc_core::Command;
+use pavuc_core::clock::{Clock, ManualClock};
 
 use super::{Ports, RECONNECT_INTERVAL, run};
 use crate::screens::mixer::MixerScreen;

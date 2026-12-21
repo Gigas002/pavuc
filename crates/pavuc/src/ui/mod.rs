@@ -12,8 +12,8 @@ pub mod input;
 use std::io;
 use std::time::Duration;
 
-use libpavuc::Server;
-use libpavuc::clock::Clock;
+use pavuc_core::Server;
+use pavuc_core::clock::Clock;
 
 use crate::screens::mixer::MixerScreen;
 use input::{Events, Input};

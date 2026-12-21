@@ -1,4 +1,4 @@
-use libpavuc::volume;
+use pavuc_core::volume;
 use pavuc_tui_ui::atoms::badge::Badge;
 use pavuc_tui_ui::atoms::level::State;
 use pavuc_tui_ui::molecules::card::Body;
