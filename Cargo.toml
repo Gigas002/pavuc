@@ -11,8 +11,8 @@ readme = "README.md"
 version = "0.2.1"
 
 [workspace.dependencies]
-pavuc-core = { path = "crates/pavuc-core", version = "0.2.1" }
-pavuc-tui-ui = { path = "crates/pavuc-tui-ui", version = "0.2.1" }
+pavuc-core = { path = "crates/pavuc-core", version = "0.2" }
+pavuc-tui-ui = { path = "crates/pavuc-tui-ui", version = "0.2" }
 libpulse-binding = "2"
 ratatui = { version = "0.30", features = ["crossterm"] }
 clap = { version = "4", features = ["derive"] }
