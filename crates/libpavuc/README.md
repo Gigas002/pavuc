@@ -6,7 +6,7 @@ ports a frontend drives. The binary (`pavuc`) draws the snapshot and turns keys 
 commands.
 
 May depend on: no workspace crate; restricted libraries: `libpulse-binding`
-([docs/CRATES.md](../docs/CRATES.md)).
+([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

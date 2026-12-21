@@ -43,7 +43,7 @@ tick_ms = 200
 
 #[test]
 fn shipped_example_is_valid() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples/pavuc.toml");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/pavuc.toml");
     let config = load(&path).expect("examples/pavuc.toml must load");
     assert_eq!(config.client_name.as_deref(), Some("pavuc"));
 }
